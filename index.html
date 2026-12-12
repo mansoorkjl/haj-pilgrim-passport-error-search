@@ -8,49 +8,91 @@
 
 <style>
 
+*{
+    box-sizing:border-box;
+}
+
 body{
     margin:0;
-    font-family: Arial, sans-serif;
+    font-family:Arial, sans-serif;
     background:#f5f7fa;
 }
 
 .header{
     background:#0d6efd;
     color:white;
-    padding:20px;
     text-align:center;
+    padding:25px;
+}
+
+.header h1{
+    margin:0;
+}
+
+.header p{
+    margin-top:8px;
+    opacity:0.9;
 }
 
 .container{
     max-width:1000px;
-    margin:20px auto;
-    padding:15px;
+    margin:auto;
+    padding:20px;
 }
 
 .search-box{
     background:white;
     padding:20px;
     border-radius:10px;
+    box-shadow:0 2px 6px rgba(0,0,0,.1);
 }
 
 #search{
     width:100%;
-    padding:12px;
+    padding:14px;
     font-size:16px;
     border:1px solid #ccc;
-    border-radius:6px;
+    border-radius:8px;
+}
+
+#search:focus{
+    outline:none;
+    border-color:#0d6efd;
+}
+
+.count{
+    margin-top:12px;
+    color:#666;
+    font-size:14px;
 }
 
 .result-card{
     background:white;
-    margin-top:10px;
+    margin-top:12px;
     padding:15px;
     border-left:5px solid #0d6efd;
     border-radius:8px;
+    box-shadow:0 2px 5px rgba(0,0,0,.08);
 }
 
-.count{
-    margin-top:10px;
+.result-card h3{
+    margin-top:0;
+    margin-bottom:10px;
+    color:#0d6efd;
+}
+
+.footer{
+    text-align:center;
+    color:#888;
+    margin-top:30px;
+    padding:20px;
+    font-size:14px;
+}
+
+.message{
+    text-align:center;
+    color:#777;
+    padding:20px;
 }
 
 </style>
@@ -60,66 +102,94 @@ body{
 <body>
 
 <div class="header">
+
     <h1>HAJ 2027 Passport Error Search</h1>
-    <p>Search by Cover Number, Name, State or District</p>
+
+    <p>
+        Search by Cover Number, Name, District or State
+    </p>
+
 </div>
 
 <div class="container">
 
-<div class="search-box">
+    <div class="search-box">
 
-<input
-id="search"
-type="text"
-placeholder="Search Cover Number, Name, State or District"
->
+        <input
+            type="text"
+            id="search"
+            placeholder="Search Cover Number, Name, District or State (minimum 2 characters)"
+        >
 
-<div id="count" class="count"></div>
+        <div id="count" class="count">
+            Loading records...
+        </div>
 
-</div>
+    </div>
 
-<div id="results"></div>
+    <div id="results"></div>
+
+    <div class="footer">
+        HAJ Passport Error Verification Portal
+    </div>
 
 </div>
 
 <script>
 
-let pilgrims=[];
+let pilgrims = [];
+
+const searchBox =
+    document.getElementById("search");
+
+const resultsDiv =
+    document.getElementById("results");
+
+const countDiv =
+    document.getElementById("count");
 
 fetch("data.json")
-.then(res=>res.json())
-.then(data=>{
+.then(response => response.json())
+.then(data => {
 
-    pilgrims=data;
+    pilgrims = data;
 
-    render([]);
+    countDiv.innerHTML =
+        `Loaded ${pilgrims.length} records. Start typing to search.`;
 
 });
 
-document.getElementById("search")
+searchBox.addEventListener("input", () => {
 
-.addEventListener("input",function(){
+    const term =
+        searchBox.value
+                 .trim()
+                 .toLowerCase();
 
-    const term=this.value.toLowerCase().trim();
+    if(term.length < 2){
 
-    if(term===""){
-        render([]);
+        resultsDiv.innerHTML =
+            '<div class="message">Type at least 2 characters to begin searching.</div>';
+
+        countDiv.innerHTML =
+            `Loaded ${pilgrims.length} records`;
+
         return;
+
     }
 
-    const filtered=
+    const filtered =
+        pilgrims.filter(p =>
 
-    pilgrims.filter(p=>
+            p.cover.toLowerCase().includes(term) ||
 
-        p.cover.toLowerCase().includes(term)
-        ||
-        p.name.toLowerCase().includes(term)
-        ||
-        p.district.toLowerCase().includes(term)
-        ||
-        p.state.toLowerCase().includes(term)
+            p.name.toLowerCase().includes(term) ||
 
-    );
+            p.district.toLowerCase().includes(term) ||
+
+            p.state.toLowerCase().includes(term)
+
+        );
 
     render(filtered);
 
@@ -127,32 +197,60 @@ document.getElementById("search")
 
 function render(records){
 
-    const results=document.getElementById("results");
+    resultsDiv.innerHTML = "";
 
-    const count=document.getElementById("count");
+    if(records.length === 0){
 
-    results.innerHTML="";
+        countDiv.innerHTML =
+            "No records found";
 
-    count.innerHTML=
-        records.length + " record(s) found";
+        resultsDiv.innerHTML =
+            '<div class="message">No matching records found.</div>';
 
-    records.forEach(r=>{
+        return;
+    }
 
-        results.innerHTML += `
+    countDiv.innerHTML =
+        `${records.length} record(s) found`
+        + (records.length > 50
+        ? " (showing first 50)"
+        : "");
 
-        <div class="result-card">
+    const fragment =
+        document.createDocumentFragment();
 
-        <b>${r.name}</b><br><br>
+    records
+        .slice(0,50)
+        .forEach(r => {
 
-        Cover Number: ${r.cover}<br>
-        District: ${r.district}<br>
-        State: ${r.state}
+            const card =
+                document.createElement("div");
 
-        </div>
+            card.className =
+                "result-card";
 
-        `;
+            card.innerHTML = `
 
-    });
+                <h3>${r.name}</h3>
+
+                <b>Cover Number:</b>
+                ${r.cover}
+                <br><br>
+
+                <b>District:</b>
+                ${r.district}
+                <br><br>
+
+                <b>State:</b>
+                ${r.state}
+
+            `;
+
+            fragment.appendChild(card);
+
+        });
+
+    resultsDiv.appendChild(fragment);
 
 }
 
